@@ -62,6 +62,32 @@ body::after{content:'';position:fixed;inset:0;
 .svl{font-size:1.25rem;font-weight:900;font-family:var(--fm);}
 .svl.g{color:var(--gold);}.svl.gn{color:var(--grn);}
 #lives-disp{font-size:.95rem;letter-spacing:-1px;text-align:center;min-width:60px;}
+.lives-cnt{font-size:.7rem;font-weight:900;font-family:var(--fm);color:var(--red);vertical-align:middle;margin-left:2px;}
+
+/* ── 인게임 사이드바 ── */
+.sidebar{
+  position:fixed;top:50%;transform:translateY(-50%);
+  width:180px;max-height:80vh;overflow-y:auto;
+  background:var(--surf);border:1px solid var(--brd);border-radius:14px;
+  padding:12px;z-index:10;display:none;
+  box-shadow:0 4px 20px rgba(0,0,0,.08);
+}
+#sidebar-l{left:8px;}
+#sidebar-r{right:8px;}
+@media(min-width:1060px){.sidebar{display:block;}}
+.sb-hdr{font-size:.72rem;font-weight:800;color:var(--acc);
+  margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--brd);}
+.sb-item{display:flex;align-items:center;gap:5px;
+  padding:4px 3px;border-radius:6px;font-size:.76rem;}
+.sb-item:hover{background:var(--surf2);}
+.sb-me{background:var(--accg)!important;}
+.sb-rk{font-weight:900;font-family:var(--fm);color:var(--txt2);
+  width:16px;text-align:center;flex-shrink:0;font-size:.7rem;}
+.sb-rk.r1{color:#c9860a;}.sb-rk.r2{color:#808080;}.sb-rk.r3{color:#a05c1a;}
+.sb-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+.sb-val{font-family:var(--fm);font-weight:700;color:var(--acc);
+  font-size:.7rem;white-space:nowrap;flex-shrink:0;}
+.sb-empty{font-size:.75rem;color:var(--txt2);text-align:center;padding:10px 0;}
 #btn-lb{background:var(--surf2);border:1px solid var(--brd);color:var(--gold);
   padding:5px 10px;border-radius:16px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:var(--fn);}
 .timer-track{height:4px;background:var(--brd);flex-shrink:0;}
@@ -197,6 +223,17 @@ body::after{content:'';position:fixed;inset:0;
 
 <!-- GAME -->
 <div id="scr-game" class="screen">
+
+<!-- 인게임 사이드바 -->
+<div id="sidebar-l" class="sidebar">
+  <div class="sb-hdr">🏆 명예의 전당</div>
+  <div id="sb-rank"></div>
+</div>
+<div id="sidebar-r" class="sidebar">
+  <div class="sb-hdr">⏱ 최근 1시간</div>
+  <div id="sb-recent"></div>
+</div>
+
 <div class="gw">
   <div class="top-bar">
     <div class="stat-l">
@@ -687,9 +724,15 @@ const G=(()=>{
     $id('s-sc').textContent=score.toLocaleString();
     $id('s-st').textContent=streak;
     $id('lv-badge').textContent=`${lv}단계 · ${LVN[lv]}`;
-    // 생명
-    const h=Math.min(lives,10);
-    $id('lives-disp').innerHTML='❤️'.repeat(h)+(lives>10?`<small style="color:var(--gold);font-size:.7rem">+${lives-10}</small>`:lives<=0?'💀':'');
+    // 생명 — Math.max(0,...) 없으면 repeat(음수) → RangeError → gameOver 미실행
+    if(lives<=0){
+      $id('lives-disp').innerHTML='💀';
+    }else{
+      const h=Math.max(0,Math.min(lives,10));
+      $id('lives-disp').innerHTML=
+        '❤️'.repeat(h)+
+        (lives>10?`<span class="lives-cnt">+${lives-10}</span>`:`<span class="lives-cnt">×${lives}</span>`);
+    }
     // 도트
     const prog=streak%UP_STREAK;
     for(let i=0;i<UP_STREAK;i++)$id(`d${i}`).className='dot'+(i<prog?' on':'');
@@ -819,7 +862,9 @@ const G=(()=>{
   }
 
   function start(u){
-    user=u;initState();showScr('scr-game');showProblem();
+    user=u;initState();showScr('scr-game');
+    loadSidebars();
+    showProblem();
   }
 
   function restart(){
@@ -913,9 +958,55 @@ const G=(()=>{
   };
 })();
 
+
 // ═══════════════════════════════════════════════
-//  리더보드
+//  인게임 사이드바
 // ═══════════════════════════════════════════════
+function sbEsc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+
+function renderSB(id,rows){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const rc=['r1','r2','r3'];
+  el.innerHTML=rows.length
+    ?rows.map((r,i)=>`
+      <div class="sb-item${r.me?' sb-me':''}">
+        <span class="sb-rk ${rc[i]||''}">${i+1}</span>
+        <span class="sb-name">${sbEsc(r.name)}</span>
+        <span class="sb-val">${r.val}</span>
+      </div>`).join('')
+    :'<div class="sb-empty">기록 없음</div>';
+}
+
+let _sbUnsub=null;
+function loadSidebars(){
+  if(_sbUnsub){_sbUnsub();_sbUnsub=null;}
+  const ref=db.ref('scores');
+  const handler=snap=>{
+    const raw=snap.val();if(!raw)return;
+    const me=auth.currentUser?.email;
+    const all=Object.values(raw);
+    // 명예의 전당: bestScore
+    const byBest=[...all].sort((a,b)=>(b.bestScore||0)-(a.bestScore||0)).slice(0,8);
+    renderSB('sb-rank',byBest.map(p=>({
+      name:p.nickname||p.email?.split('@')[0]||'?',
+      val:`${(p.bestScore||0).toLocaleString()}점`,
+      me:p.email===me
+    })));
+    // 최근 1시간: lastScore
+    const cutoff=Date.now()-3600000;
+    const recent=[...all].filter(p=>(p.lastPlayed||0)>=cutoff)
+      .sort((a,b)=>(b.lastScore||0)-(a.lastScore||0)).slice(0,8);
+    renderSB('sb-recent',recent.map(p=>({
+      name:p.nickname||p.email?.split('@')[0]||'?',
+      val:`${(p.lastScore||0).toLocaleString()}점`,
+      me:p.email===me
+    })));
+  };
+  ref.on('value',handler);
+  _sbUnsub=()=>ref.off('value',handler);
+}
+
 // ═══════════════════════════════════════════════
 //  리더보드
 // ═══════════════════════════════════════════════
