@@ -1,0 +1,19 @@
+# 빈 폴더 만들고 진입
+mkdir polynomial-quiz && cd polynomial-quiz
+
+# git 초기화
+git init
+
+# README 생성
+echo "# 다항식 마스터" > README.md
+
+# 커밋
+git add .
+git commit -m "init"
+
+# GitHub 저장소 연결 (본인 계정명으로 수정)
+git remote add origin https://github.com/{계정명}/polynomial-quiz.git
+
+# 푸시
+git branch -M main
+git push -u origin main
