@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>다항식 마스터</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+:root{
+  --bg:#f0f2fc;--surf:#ffffff;--surf2:#e8ecf8;--brd:#d0d6ee;
+  --acc:#4466ee;--accg:rgba(68,102,238,.12);
+  --gold:#c47c0a;--grn:#1a9e5a;--red:#d43737;
+  --txt:#1a1d36;--txt2:#6872a8;
+  --fn:'Noto Sans KR',sans-serif;
+  --fm:'Courier New',Courier,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;font-family:var(--fn);background:var(--bg);color:var(--txt);}
+body::after{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(68,102,238,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(68,102,238,.06) 1px,transparent 1px);
+  background-size:36px 36px;pointer-events:none;z-index:0;}
+.screen{position:fixed;inset:0;display:none;z-index:1;overflow-y:auto;}
+.screen.active{display:flex;}
+/* KaTeX 다크테마 */
+.katex{color:inherit;font-size:1em;}
+.katex-display{margin:0;}
+/* 분수 (키보드 프리뷰용) */
+.mf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;
+  font-size:.82em;line-height:1.1;margin:0 1px;}
+.mf .mn{border-bottom:1.5px solid currentColor;padding:0 4px 1px;min-width:10px;text-align:center;}
+.mf .md{padding:1px 4px 0;min-width:10px;text-align:center;}
+/* LOGIN */
+#scr-login{align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 10%,rgba(68,102,238,.1) 0%,transparent 60%);}
+.login-card{background:var(--surf);border:1px solid var(--brd);border-radius:20px;
+  padding:48px 44px 40px;width:340px;text-align:center;
+  box-shadow:0 8px 48px rgba(68,102,238,.12);}
+.login-title{font-size:2rem;font-weight:900;letter-spacing:-.02em;
+  background:linear-gradient(135deg,var(--acc) 0%,#7b4ef7 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
+.login-sub{color:var(--txt2);font-size:.8rem;margin-bottom:28px;line-height:1.6;}
+.btn-google{width:100%;padding:14px 20px;background:#fff;color:#333;border:none;border-radius:12px;
+  font-size:.95rem;font-weight:600;font-family:var(--fn);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s;}
+.btn-google:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(255,255,255,.15);}
+.login-notice{margin-top:14px;color:var(--txt2);font-size:.75rem;}
+/* GAME */
+#scr-game{flex-direction:column;align-items:stretch;justify-content:flex-start;}
+.gw{max-width:620px;width:100%;margin:0 auto;display:flex;flex-direction:column;min-height:100vh;}
+.top-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  padding:12px 16px 8px;gap:8px;flex-shrink:0;}
+.stat-l{display:flex;gap:16px;align-items:center;}
+.stat-r{display:flex;gap:16px;align-items:center;justify-content:flex-end;}
+.sit{display:flex;flex-direction:column;align-items:center;gap:1px;}
+.slb{font-size:.58rem;color:var(--txt2);font-weight:700;letter-spacing:.08em;}
+.svl{font-size:1.25rem;font-weight:900;font-family:var(--fm);}
+.svl.g{color:var(--gold);}.svl.gn{color:var(--grn);}
+#lives-disp{font-size:.95rem;letter-spacing:-1px;text-align:center;min-width:60px;}
+#btn-lb{background:var(--surf2);border:1px solid var(--brd);color:var(--gold);
+  padding:5px 10px;border-radius:16px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:var(--fn);}
+.timer-track{height:4px;background:var(--brd);flex-shrink:0;}
+#timer-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--acc),var(--grn));
+  transition:width .12s linear,background .4s;}
+#timer-fill.warn{background:linear-gradient(90deg,var(--red),var(--gold));}
+.lv-info{display:flex;align-items:center;gap:10px;padding:8px 16px 4px;flex-shrink:0;}
+#lv-badge{background:var(--accg);border:1px solid rgba(91,126,247,.3);color:var(--acc);
+  font-size:.72rem;font-weight:700;padding:4px 12px;border-radius:20px;white-space:nowrap;}
+.dots{display:flex;gap:6px;align-items:center;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--brd);transition:all .25s;}
+.dot.on{background:var(--acc);box-shadow:0 0 8px var(--acc);}
+.q-card{flex:1;padding:10px 16px 8px;display:flex;flex-direction:column;gap:8px;}
+#q-text{font-size:.92rem;color:var(--txt);font-weight:500;line-height:1.7;}
+#q-text b{color:var(--acc);}
+#q-expr{background:var(--surf);border:1px solid var(--brd);border-radius:12px;
+  padding:14px 18px;font-size:1.3rem;line-height:2.4;
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-height:56px;}
+#q-expr:empty{display:none;}
+#ans-reveal{background:var(--surf2);border:1px solid var(--grn);border-radius:8px;
+  padding:7px 14px;font-size:1rem;font-family:var(--fm);color:var(--grn);
+  display:none;align-items:center;gap:8px;margin:0 16px 4px;flex-shrink:0;}
+/* 동류항 */
+#multi-area{padding:6px 16px;display:none;flex-shrink:0;}
+.tgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;}
+.topt{background:var(--surf);border:1.5px solid var(--brd);border-radius:8px;
+  padding:7px 3px;font-size:.9rem;font-family:var(--fm);color:var(--txt);
+  cursor:pointer;text-align:center;transition:all .12s;user-select:none;min-height:40px;
+  display:flex;align-items:center;justify-content:center;}
+.topt:hover{border-color:var(--acc);}
+.topt.sel{background:var(--accg);border-color:var(--acc);color:var(--acc);}
+.topt.ok{background:rgba(79,232,154,.15);border-color:var(--grn);color:var(--grn);}
+.topt.ng{background:rgba(247,95,95,.15);border-color:var(--red);color:var(--red);}
+.mok{margin-top:7px;width:100%;padding:10px;background:var(--acc);color:#fff;
+  border:none;border-radius:10px;font-size:.92rem;font-weight:700;font-family:var(--fn);cursor:pointer;}
+/* 수식 입력 */
+#math-area{padding:6px 16px 10px;flex-shrink:0;}
+#math-disp{background:var(--surf);border:1.5px solid var(--brd);border-radius:12px 12px 0 0;
+  padding:10px 16px;min-height:52px;font-size:1.2rem;
+  display:flex;align-items:center;flex-wrap:wrap;gap:2px;}
+.cur{color:var(--acc);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.kbd{background:var(--surf2);border:1.5px solid var(--brd);border-top:none;
+  border-radius:0 0 12px 12px;padding:7px;
+  display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
+.kb{background:var(--surf);border:1px solid var(--brd);border-radius:7px;
+  padding:9px 3px;color:var(--txt);font-size:1rem;font-family:var(--fm);
+  cursor:pointer;text-align:center;transition:all .08s;user-select:none;
+  box-shadow:0 1px 3px rgba(0,0,0,.08);}
+.kb:hover{background:var(--surf2);}
+.kb:active{transform:scale(.93);box-shadow:none;}
+.kb.v{color:var(--acc);font-weight:700;}
+.kb.op{color:var(--gold);}
+.kb.ac{color:var(--red);}
+.kb.sub{grid-column:span 6;background:var(--acc);border-color:var(--acc);
+  color:#fff;font-size:.95rem;font-weight:700;font-family:var(--fn);padding:11px;}
+.kb.w2{grid-column:span 2;}
+/* 피드백 */
+#feedback{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;z-index:200;}
+.fb{font-size:3.5rem;font-weight:900;opacity:0;transform:scale(.4) translateY(20px);
+  transition:all .22s cubic-bezier(.34,1.56,.64,1);}
+.fb.show{opacity:1;transform:scale(1) translateY(0);}
+.fb.ok{color:var(--grn);text-shadow:0 0 24px rgba(26,158,90,.3);}
+.fb.ng{color:var(--red);text-shadow:0 0 24px rgba(212,55,55,.3);}
+.fb.up{color:var(--gold);text-shadow:0 0 24px rgba(196,124,10,.3);}
+/* GAME OVER */
+#scr-go{align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 50%,rgba(247,95,95,.08) 0%,transparent 60%);}
+.go-card{background:var(--surf);border:1px solid var(--brd);border-radius:20px;
+  padding:40px 44px;width:340px;text-align:center;}
+.go-title{font-size:1.8rem;font-weight:900;color:var(--red);margin-bottom:4px;}
+.go-score{font-size:3.5rem;font-weight:900;font-family:var(--fm);color:var(--gold);margin:16px 0 2px;}
+.go-lbl{font-size:.78rem;color:var(--txt2);margin-bottom:22px;}
+.go-stats{display:flex;justify-content:center;gap:28px;margin-bottom:28px;}
+.gs{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.gsv{font-size:1.4rem;font-weight:900;font-family:var(--fm);}
+.gsl{font-size:.7rem;color:var(--txt2);}
+.btnp{width:100%;padding:13px;background:var(--acc);color:#fff;border:none;
+  border-radius:12px;font-size:.95rem;font-weight:700;font-family:var(--fn);cursor:pointer;margin-bottom:8px;}
+.btns{width:100%;padding:11px;background:transparent;color:var(--txt2);
+  border:1px solid var(--brd);border-radius:12px;font-size:.88rem;font-family:var(--fn);cursor:pointer;}
+/* LEADERBOARD */
+#modal-lb{position:fixed;inset:0;background:rgba(30,35,80,.45);
+  display:none;align-items:center;justify-content:center;z-index:300;
+  backdrop-filter:blur(4px);}
+#modal-lb.open{display:flex;}
+.lb-card{background:var(--surf);border:1px solid var(--brd);border-radius:20px;
+  padding:24px;width:380px;max-height:82vh;display:flex;flex-direction:column;
+  box-shadow:0 8px 40px rgba(30,35,80,.15);}
+.lb-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.lb-title{font-size:1.15rem;font-weight:900;}
+.btn-cls{background:none;border:none;color:var(--txt2);font-size:1.4rem;cursor:pointer;padding:0 4px;}
+/* 탭 */
+.lb-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;
+  background:var(--surf2);border-radius:10px;padding:3px;}
+.lb-tab{padding:6px;border:none;background:transparent;border-radius:8px;
+  font-size:.8rem;font-weight:700;font-family:var(--fn);color:var(--txt2);cursor:pointer;transition:all .15s;}
+.lb-tab.active{background:var(--surf);color:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.lb-list{overflow-y:auto;display:flex;flex-direction:column;gap:5px;flex:1;}
+.lbi{display:grid;grid-template-columns:30px 1fr auto auto;align-items:center;
+  gap:8px;padding:10px 12px;background:var(--surf2);border-radius:9px;border:1px solid transparent;}
+.lbi.me{border-color:var(--acc);}
+.lbi.t3{border-color:rgba(196,124,10,.3);}
+.lbrk{font-size:.82rem;font-weight:900;font-family:var(--fm);color:var(--txt2);text-align:center;}
+.lbrk.gd{color:#c9860a;}.lbrk.sv{color:#808080;}.lbrk.bz{color:#a05c1a;}
+.lbnm{font-size:.88rem;font-weight:600;}
+.lblv{font-size:.72rem;color:var(--txt2);}
+.lbsc{font-size:.98rem;font-weight:900;font-family:var(--fm);color:var(--gold);}
+.lb-empty{text-align:center;color:var(--txt2);padding:28px;font-size:.88rem;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="scr-login" class="screen active">
+  <div class="login-card">
+    <div class="login-title">다항식 마스터</div>
+    <p class="login-sub">서울대학교 사범대학<br>부설여자중학교</p>
+    <button id="btn-login" class="btn-google">
+      <svg width="20" height="20" viewBox="0 0 48 48">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      학교 계정으로 로그인
+    </button>
+    <p class="login-notice">@snu-g.ms.kr 계정만 이용 가능합니다</p>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="scr-game" class="screen">
+<div class="gw">
+  <div class="top-bar">
+    <div class="stat-l">
+      <div class="sit"><span class="slb">LEVEL</span><span class="svl" id="s-lv">1</span></div>
+      <div class="sit"><span class="slb">STREAK</span><span class="svl gn" id="s-st">0</span></div>
+    </div>
+    <div id="lives-disp">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
+    <div class="stat-r">
+      <div class="sit"><span class="slb">SCORE</span><span class="svl g" id="s-sc">0</span></div>
+      <button id="btn-lb">🏆</button>
+    </div>
+  </div>
+
+  <div class="timer-track"><div id="timer-fill"></div></div>
+
+  <div class="lv-info">
+    <div id="lv-badge">1단계</div>
+    <div class="dots">
+      <div class="dot" id="d0"></div><div class="dot" id="d1"></div>
+      <div class="dot" id="d2"></div><div class="dot" id="d3"></div>
+      <div class="dot" id="d4"></div>
+    </div>
+  </div>
+
+  <div class="q-card">
+    <div id="q-text">불러오는 중…</div>
+    <div id="q-expr"></div>
+  </div>
+
+  <div id="ans-reveal">✓ 정답: <span id="ans-txt"></span></div>
+
+  <div id="multi-area">
+    <div class="tgrid" id="term-grid"></div>
+    <button class="mok" onclick="G.subMulti()">확인</button>
+  </div>
+
+  <div id="math-area">
+    <div id="math-disp"><span class="cur">|</span></div>
+    <div class="kbd">
+      <button class="kb"    onclick="K.d('7')">7</button>
+      <button class="kb"    onclick="K.d('8')">8</button>
+      <button class="kb"    onclick="K.d('9')">9</button>
+      <button class="kb v"  onclick="K.v('x')">x</button>
+      <button class="kb v"  onclick="K.v('y')">y</button>
+      <button class="kb ac" onclick="K.bk()">⌫</button>
+
+      <button class="kb"    onclick="K.d('4')">4</button>
+      <button class="kb"    onclick="K.d('5')">5</button>
+      <button class="kb"    onclick="K.d('6')">6</button>
+      <button class="kb v"  onclick="K.pw(2)">²</button>
+      <button class="kb v"  onclick="K.pw(3)">³</button>
+      <button class="kb ac" onclick="K.cl()">C</button>
+
+      <button class="kb"    onclick="K.d('1')">1</button>
+      <button class="kb"    onclick="K.d('2')">2</button>
+      <button class="kb"    onclick="K.d('3')">3</button>
+      <button class="kb op" onclick="K.op('+')">+</button>
+      <button class="kb op" onclick="K.op('-')">−</button>
+      <button class="kb op" onclick="K.sl()">/</button>
+
+      <button class="kb w2" onclick="K.neg()">(−)</button>
+      <button class="kb"    onclick="K.d('0')">0</button>
+      <button class="kb op w2" onclick="K.fr()">분수</button>
+      <button class="kb v"  onclick="G.sub()">↵</button>
+
+      <button class="kb sub" onclick="G.sub()">확인</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- GAME OVER -->
+<div id="scr-go" class="screen" style="align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 50%,rgba(212,55,55,.06) 0%,transparent 60%);">
+  <div class="go-card">
+    <div class="go-title">Game Over</div>
+    <div class="go-score" id="go-sc">0</div>
+    <div class="go-lbl">최종 점수</div>
+    <div class="go-stats">
+      <div class="gs"><span class="gsv" id="go-lv">1</span><span class="gsl">최고 레벨</span></div>
+      <div class="gs"><span class="gsv" id="go-str">0</span><span class="gsl">최고 연속</span></div>
+    </div>
+    <button class="btnp" onclick="G.restart()">다시 하기</button>
+    <button class="btns" onclick="showLB()">🏆 순위표 보기</button>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="modal-lb">
+  <div class="lb-card">
+    <div class="lb-hdr">
+      <span class="lb-title">🏆 순위표</span>
+      <button class="btn-cls" onclick="closeLB()">×</button>
+    </div>
+    <div class="lb-tabs">
+      <button class="lb-tab active" id="tab-all"  onclick="switchTab('all')">🏅 전체 순위</button>
+      <button class="lb-tab"        id="tab-hour" onclick="switchTab('hour')">⏱ 최근 1시간</button>
+    </div>
+    <div class="lb-list" id="lb-list">
+      <div class="lb-empty">불러오는 중…</div>
+    </div>
+  </div>
+</div>
+
+<div id="feedback"><div class="fb" id="fb"></div></div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════
+//  FIREBASE
+// ═══════════════════════════════════════════════
+const fcfg = {
+  apiKey:"AIzaSyC5BZOyTsDbzEa6RDi5AJZvqpngaxFqUkk",
+  authDomain:"poly-quiz-92fad.firebaseapp.com",
+  databaseURL:"https://poly-quiz-92fad-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"poly-quiz-92fad",
+  storageBucket:"poly-quiz-92fad.firebasestorage.app",
+  messagingSenderId:"457571238143",
+  appId:"1:457571238143:web:2b9d27a5ace992e5f2ccca"
+};
+firebase.initializeApp(fcfg);
+const auth = firebase.auth();
+const db   = firebase.database();
+
+// ═══════════════════════════════════════════════
+//  분수 연산
+// ═══════════════════════════════════════════════
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);return b?gcd(b,a%b):a;}
+function lcm(a,b){return Math.abs(a*b)/gcd(a,b);}
+function fr(n,d=1){
+  if(!d)return{n:0,d:1};
+  if(d<0){n=-n;d=-d;}
+  const g=gcd(Math.abs(n),d);
+  return{n:n/g,d:d/g};
+}
+const fad=(a,b)=>fr(a.n*b.d+b.n*a.d,a.d*b.d);
+const fsu=(a,b)=>fr(a.n*b.d-b.n*a.d,a.d*b.d);
+const fng=(a)=>fr(-a.n,a.d);
+const feq=(a,b)=>{const s=fr(a.n,a.d),t=fr(b.n,b.d);return s.n===t.n&&s.d===t.d;};
+const fz=(a)=>fr(a.n,a.d).n===0;
+
+// ═══════════════════════════════════════════════
+//  다항식 연산  항: {c:{n,d}, x, y}
+// ═══════════════════════════════════════════════
+const tk=(t)=>`${t.x}_${t.y}`;
+const td=(t)=>t.x+t.y;
+function pnorm(ts){
+  const m={};
+  for(const t of ts){const k=tk(t);m[k]=m[k]?{...m[k],c:fad(m[k].c,t.c)}:{c:fr(t.c.n,t.c.d),x:t.x,y:t.y};}
+  return Object.values(m).filter(t=>!fz(t.c))
+    .sort((a,b)=>{const d=td(b)-td(a);return d||b.x-a.x||b.y-a.y;});
+}
+const padd=(p,q)=>pnorm([...p,...q]);
+const psub=(p,q)=>pnorm([...p,...q.map(t=>({...t,c:fng(t.c)}))]);
+const peq=(p,q)=>{
+  const a=pnorm(p),b=pnorm(q);
+  return a.length===b.length&&a.every((t,i)=>t.x===b[i].x&&t.y===b[i].y&&feq(t.c,b[i].c));
+};
+const pdeg=(p)=>p.length?Math.max(...p.map(td)):0;
+const pconst=(p)=>{const t=p.find(t=>!t.x&&!t.y);return t?t.c:{n:0,d:1};};
+
+// ═══════════════════════════════════════════════
+//  HTML 렌더링
+// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+//  LaTeX 변환 & KaTeX 렌더링
+// ═══════════════════════════════════════════════
+function tlatex(t,first){
+  const c=fr(t.c.n,t.c.d);
+  if(fz(c))return'';
+  const hv=t.x>0||t.y>0,neg=c.n<0;
+  const ac=fr(Math.abs(c.n),c.d);
+  const sign=first?(neg?'-':''):(neg?' - ':' + ');
+  let co='';
+  if(!hv){
+    co=ac.d===1?`${ac.n}`:`\\dfrac{${ac.n}}{${ac.d}}`;
+  }else{
+    if(ac.n===1&&ac.d===1)co='';
+    else if(ac.d===1)co=`${ac.n}`;
+    else co=`\\dfrac{${ac.n}}{${ac.d}}`;
+  }
+  let vp='';
+  if(t.x>0){vp+='x';if(t.x>1)vp+=`^{${t.x}}`;}
+  if(t.y>0){vp+='y';if(t.y>1)vp+=`^{${t.y}}`;}
+  return`${sign}${co}${vp}`;
+}
+function platex(p){return p.length?p.map((t,i)=>tlatex(t,i===0)).join(''):'0';}
+function clatex(c){
+  const f=fr(c.n,c.d);
+  if(f.d===1)return`${f.n}`;
+  return`${f.n<0?'-':''}\\dfrac{${Math.abs(f.n)}}{${f.d}}`;
+}
+// KaTeX 렌더 (실패 시 LaTeX 문자열 그대로)
+function rm(latex){
+  try{return katex.renderToString(latex,{throwOnError:false,strict:false});}
+  catch(e){return`<span>${latex}</span>`;}
+}
+// 하위 호환 (기존 phtml/chtml 호출 유지)
+function phtml(p){return rm(platex(p));}
+function chtml(c){return rm(clatex(c));}
+
+// ═══════════════════════════════════════════════
+//  난수 생성
+// ═══════════════════════════════════════════════
+const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>[...a].sort(()=>Math.random()-.5);
+const DENS=[1,1,1,1,1,2,2,2,3,3,4,5,6];
+
+function rcoeff(nz=true){
+  let f;
+  do{const d=pick(DENS);f=fr(ri(-5*d,5*d),d);}while(nz&&fz(f));
+  if(Math.abs(f.n/f.d)>5)f=fr(Math.sign(f.n)*5,1);
+  return f;
+}
+function lcmOK(ts){return ts.reduce((a,t)=>lcm(a,t.c.d),1)<=20;}
+function gpoly(xmax,ymax,nt){
+  const cb=[];
+  for(let x=0;x<=xmax;x++)for(let y=0;y<=ymax;y++)cb.push({x,y});
+  const ch=shuf(cb).slice(0,Math.min(nt,cb.length));
+  for(let a=0;a<60;a++){
+    const ts=ch.map(({x,y})=>({c:rcoeff(true),x,y}));
+    if(lcmOK(ts)){const p=pnorm(ts);if(p.length)return p;}
+  }
+  return pnorm(ch.map(({x,y})=>({c:fr(ri(1,5)*(Math.random()<.5?-1:1)),x,y})));
+}
+
+// ═══════════════════════════════════════════════
+//  문제 생성
+// ═══════════════════════════════════════════════
+const LVN=['','단항식과 다항식 (x)','단항식과 다항식 (x,y)',
+  '1차식 계산 (x, 2식)','1차식 계산 (x, 3식)','2차식 계산 (x, 3식)',
+  '1차식 계산 (x,y, 2식)','1차식 계산 (x,y, 3식)','2차식 계산 (x,y, 3식)'];
+
+// --- 기본 질문 생성기 (1·2단계 + 3~8단계 결과 질문에 재사용) ---
+function mkPolydeg(p){
+  return{qt:'int',q:'다음 다항식의 <b>차수</b>는?',ex:phtml(p),ans:pdeg(p)};
+}
+function mkNumterms(p){
+  return{qt:'int',q:'다음 다항식의 <b>항의 개수</b>는?',ex:phtml(p),ans:p.length};
+}
+function mkConst(p){
+  const ct=pconst(p);if(fz(ct))return null;
+  return{qt:'frac',q:'다음 다항식의 <b>상수항</b>은?',ex:phtml(p),ans:ct};
+}
+function mkCoeff(p,useXY){
+  const vt=p.filter(t=>t.x>0||t.y>0);if(!vt.length)return null;
+  const t=pick(vt);const deg=td(t);
+  let desc;
+  if(useXY&&t.y>0){
+    let vp='';
+    if(t.x>0){vp+='x';if(t.x>1)vp+=`<sup>${t.x}</sup>`;}
+    vp+='y';if(t.y>1)vp+=`<sup>${t.y}</sup>`;
+    desc=`<span style="color:var(--acc)">${vp}</span>항`;
+  }else desc=`<b>${deg}차항</b>`;
+  return{qt:'frac',q:`다음 식에서 ${desc}의 <b>계수</b>는?`,ex:phtml(p),ans:t.c};
+}
+function mkTermAt(p){
+  const vt=p.filter(t=>t.x>0||t.y>0);if(!vt.length)return null;
+  const t=pick(vt);
+  return{qt:'expr',q:`다음 식에서 <b>${td(t)}차항</b>은?`,ex:phtml(p),ans:pnorm([t])};
+}
+function mkTermdeg(p){
+  const vt=p.filter(t=>t.x>0||t.y>0);if(!vt.length)return mkPolydeg(p);
+  const t=pick(vt);
+  return{qt:'int',
+    q:`다음 식에서 <span style="color:var(--acc)">${phtml([t])}</span>의 <b>차수</b>는?`,
+    ex:phtml(p),ans:td(t)};
+}
+function mkLiketerms(p,useXY){
+  const t=pick(p);
+  const numLike=ri(2,4);
+  const opts=[];
+  const used=new Set([`${fr(t.c.n,t.c.d).n}/${fr(t.c.n,t.c.d).d}`]);
+  for(let i=0;i<numLike;i++){
+    let c,att=0;
+    do{c=rcoeff(true);att++;}while(used.has(`${c.n}/${c.d}`)&&att<30);
+    used.add(`${c.n}/${c.d}`);
+    opts.push({term:{c,x:t.x,y:t.y},like:true});
+  }
+  const xmax=useXY?3:4,ymax=useXY?2:0;
+  while(opts.length<10){
+    const px=ri(0,xmax),py=useXY?ri(0,ymax):0;
+    if(px===t.x&&py===t.y)continue;
+    opts.push({term:{c:rcoeff(true),x:px,y:py},like:false});
+  }
+  const sh=shuf(opts);
+  return{qt:'multi',
+    q:`<span style="color:var(--acc)">${phtml([t])}</span>와(과) <b>동류항</b>인 것을 모두 고르시오.`,
+    ex:'',
+    opts:sh.map(o=>o.term),
+    ans:sh.map((o,i)=>o.like?i:-1).filter(i=>i>=0)};
+}
+
+// --- 1·2단계 ---
+function genBasic(lv){
+  const useXY=lv===2;
+  const xmax=useXY?3:4,ymax=useXY?2:0;
+  const p=gpoly(xmax,ymax,ri(2,useXY?4:5));
+  const hasConst=!!p.find(t=>!t.x&&!t.y);
+  const hasVar=!!p.find(t=>t.x>0||t.y>0);
+  const pool=['polydeg','termdeg','numterms','liketerms'];
+  if(hasConst)pool.push('const');
+  if(hasVar){pool.push('coeff','termat');}
+  const qt=pick(pool);
+  if(qt==='polydeg')return mkPolydeg(p);
+  if(qt==='termdeg')return mkTermdeg(p);
+  if(qt==='numterms')return mkNumterms(p);
+  if(qt==='const')return mkConst(p)||mkNumterms(p);
+  if(qt==='coeff')return mkCoeff(p,useXY)||mkPolydeg(p);
+  if(qt==='termat')return mkTermAt(p)||mkPolydeg(p);
+  if(qt==='liketerms')return mkLiketerms(p,useXY);
+  return mkPolydeg(p);
+}
+
+// --- 3~8단계 계산 문제 ---
+const LVCFG={
+  3:{cnt:2,xm:1,ym:0,tm:2},4:{cnt:3,xm:1,ym:0,tm:2},5:{cnt:3,xm:2,ym:0,tm:3},
+  6:{cnt:2,xm:1,ym:1,tm:3},7:{cnt:3,xm:1,ym:1,tm:3},8:{cnt:3,xm:2,ym:2,tm:4}
+};
+function genCompute(lv){
+  const {cnt,xm,ym,tm}=LVCFG[lv];
+  const useXY=ym>0;
+  const polys=[],ops=['+'];
+  polys.push(gpoly(xm,ym,ri(1,tm)));
+  for(let i=1;i<cnt;i++){ops.push(pick(['+','-']));polys.push(gpoly(xm,ym,ri(1,tm)));}
+  let res=polys[0];
+  for(let i=1;i<polys.length;i++)res=ops[i]==='+'?padd(res,polys[i]):psub(res,polys[i]);
+  if(!res.length)return genCompute(lv); // 결과가 0이면 재생성
+  const exLatex=polys.map((p,i)=>`${ops[i]==='-'?' - ':i?' + ':''}(${platex(p)})`).join('');
+  const exHTML=rm(exLatex);
+
+  // 질문 유형 선택
+  const base='다음 식을 계산하시오.';
+  const pool=['full','full','full','full','polydeg','numterms'];
+  const hasConst=!fz(pconst(res));
+  const hasVar=!!res.find(t=>t.x>0||t.y>0);
+  if(hasConst)pool.push('const');
+  if(hasVar){pool.push('coeff','termat');}
+  const qt=pick(pool);
+  if(qt==='full')return{qt:'expr',q:base,ex:exHTML,ans:pnorm(res)};
+  if(qt==='polydeg')return{qt:'int',q:base+'<br>계산 결과의 <b>차수</b>는?',ex:exHTML,ans:pdeg(res)};
+  if(qt==='numterms')return{qt:'int',q:base+'<br>계산 결과의 <b>항의 개수</b>는?',ex:exHTML,ans:res.length};
+  if(qt==='const'){const ct=pconst(res);return{qt:'frac',q:base+'<br>계산 결과의 <b>상수항</b>은?',ex:exHTML,ans:ct};}
+  if(qt==='coeff'){
+    const r=mkCoeff(res,useXY);
+    if(r)return{...r,q:base+'<br>'+r.q.replace('다음 식에서','계산 결과에서'),ex:exHTML};
+  }
+  if(qt==='termat'){
+    const r=mkTermAt(res);
+    if(r)return{...r,q:base+'<br>'+r.q.replace('다음 식에서','계산 결과에서'),ex:exHTML};
+  }
+  return{qt:'expr',q:base,ex:exHTML,ans:pnorm(res)};
+}
+
+function genProblem(lv){
+  return lv<=2?genBasic(lv):genCompute(lv);
+}
+
+// ═══════════════════════════════════════════════
+//  수식 입력 키보드 (K)
+// ═══════════════════════════════════════════════
+const K=(()=>{
+  let atoms=[];
+  // atom 타입: {t:'d',v:'123'} | {t:'f',n:'1',d:'2',foc:'n'|'d'} | {t:'v',c:'x',e:1} | {t:'op',v:'+'}
+  const la=()=>atoms[atoms.length-1]||null;
+
+  // atoms → LaTeX 문자열
+  function atomsLatex(ats){
+    let s='';
+    for(const a of ats){
+      if(a.t==='d')s+=a.v;
+      else if(a.t==='f'){
+        const n=a.n||'\\square';
+        const d=a.foc==='n'?'\\square':(a.d||'\\square');
+        s+=`\\dfrac{${n}}{${d}}`;
+      }
+      else if(a.t==='v'){s+=a.c;if(a.e>1)s+=`^{${a.e}}`;}
+      else if(a.t==='op')s+=a.v==='+'?' + ':' - ';
+    }
+    return s;
+  }
+
+  function render(){
+    const el=document.getElementById('math-disp');
+    if(!el)return;
+    const latex=atomsLatex(atoms);
+    const math=latex?rm(latex):'';
+    el.innerHTML=math+'<span class="cur">|</span>';
+  }
+
+  function d(v){
+    const a=la();
+    if(a&&a.t==='d')a.v+=v;
+    else if(a&&a.t==='f'){if(a.foc==='n')a.n+=v;else a.d+=v;}
+    else atoms.push({t:'d',v});
+    render();
+  }
+  function v(c){atoms.push({t:'v',c,e:1});render();}
+  function pw(e){const a=la();if(a&&a.t==='v')a.e=e;render();}
+  function op(s){
+    const a=la();
+    if(a&&a.t==='op')a.v=s;
+    else atoms.push({t:'op',v:s});
+    render();
+  }
+  function neg(){
+    if(!atoms.length){atoms.push({t:'op',v:'-'});render();return;}
+    const a=la();
+    if(a.t==='op')a.v=a.v==='+'?'-':'+';
+    else atoms.push({t:'op',v:'-'});
+    render();
+  }
+  function fr_(){
+    const a=la();
+    if(a&&a.t==='d'){const ns=a.v;atoms.pop();atoms.push({t:'f',n:ns,d:'',foc:'d'});}
+    else if(a&&a.t==='f'&&a.foc==='n'){a.foc='d';}
+    else atoms.push({t:'f',n:'',d:'',foc:'n'});
+    render();
+  }
+  function sl(){
+    const a=la();
+    if(a&&a.t==='d'){const ns=a.v;atoms.pop();atoms.push({t:'f',n:ns,d:'',foc:'d'});}
+    else if(a&&a.t==='f'&&a.foc==='n')a.foc='d';
+    render();
+  }
+  function bk(){
+    if(!atoms.length)return;
+    const a=la();
+    if(a.t==='d'){if(a.v.length>1)a.v=a.v.slice(0,-1);else atoms.pop();}
+    else if(a.t==='f'){
+      if(a.foc==='d'){if(a.d.length)a.d=a.d.slice(0,-1);else a.foc='n';}
+      else{if(a.n.length)a.n=a.n.slice(0,-1);else atoms.pop();}
+    }else atoms.pop();
+    render();
+  }
+  function cl(){atoms=[];render();}
+
+  // atoms → 다항식 파싱
+  function parse(){
+    const terms=[];let i=0,sign=1;
+    while(i<atoms.length){
+      const a=atoms[i];
+      if(a.t==='op'){sign=a.v==='-'?-1:1;i++;continue;}
+      const sg=sign;sign=1;
+      let cn=sg,cd=1;
+      if(a.t==='d'){cn=sg*(parseFloat(a.v)||0);cd=1;i++;}
+      else if(a.t==='f'){
+        const n=parseInt(a.n)||0,dv=parseInt(a.d)||1;
+        const f=fr(sg*n,dv);cn=f.n;cd=f.d;i++;
+      }
+      let x=0,y=0;let hv=false;
+      while(i<atoms.length&&atoms[i].t==='v'){
+        const vv=atoms[i];
+        if(vv.c==='x')x+=vv.e;else y+=vv.e;
+        i++;hv=true;
+      }
+      if(!hv&&cn===sg&&cd===1){cn=sg;cd=1;} // 계수 없이 변수만
+      terms.push({c:fr(cn,cd),x,y});
+    }
+    return pnorm(terms);
+  }
+
+  function reset(){atoms=[];render();}
+
+  return{d,v,pw,op,neg,fr:fr_,sl,bk,cl,parse,reset,render};
+})();
+
+// ═══════════════════════════════════════════════
+//  게임 상태 (G)
+// ═══════════════════════════════════════════════
+const G=(()=>{
+  const MAX_LV=8,MAX_LIVES=20,UP_STREAK=5,LIFE_STREAK=3;
+  let user=null;
+  let lv,score,lives,streak,lifeStreak,maxStreak,maxLv;
+  let problem=null,selIdx=new Set();
+  let timerID=null,timeLeft=0,totalTime=0;
+  let busy=false;
+
+  function $id(id){return document.getElementById(id);}
+  function showScr(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$id(id).classList.add('active');}
+
+  function updateHUD(){
+    $id('s-lv').textContent=lv;
+    $id('s-sc').textContent=score.toLocaleString();
+    $id('s-st').textContent=streak;
+    $id('lv-badge').textContent=`${lv}단계 · ${LVN[lv]}`;
+    // 생명
+    const h=Math.min(lives,10);
+    $id('lives-disp').innerHTML='❤️'.repeat(h)+(lives>10?`<small style="color:var(--gold);font-size:.7rem">+${lives-10}</small>`:lives<=0?'💀':'');
+    // 도트
+    const prog=streak%UP_STREAK;
+    for(let i=0;i<UP_STREAK;i++)$id(`d${i}`).className='dot'+(i<prog?' on':'');
+  }
+
+  function startTimer(){
+    clearInterval(timerID);
+    totalTime=Math.max(15,lv*5+5);
+    timeLeft=totalTime;
+    const fill=$id('timer-fill');
+    fill.style.width='100%';
+    fill.className='';
+    timerID=setInterval(()=>{
+      timeLeft-=.1;
+      const pct=Math.max(0,timeLeft/totalTime*100);
+      fill.style.width=pct+'%';
+      if(pct<30)fill.className='warn';
+      if(timeLeft<=0){clearInterval(timerID);onWrong(true);}
+    },100);
+  }
+
+  function showProblem(){
+    busy=false;
+    K.reset();selIdx=new Set();
+    problem=genProblem(lv);
+    const p=problem;
+    $id('q-text').innerHTML=p.q;
+    const qe=$id('q-expr');
+    qe.innerHTML=p.ex;
+    qe.style.display=p.ex?'flex':'none';
+    $id('ans-reveal').style.display='none';
+    // 동류항 vs 수식 입력
+    const ma=$id('multi-area'),ka=$id('math-area');
+    if(p.qt==='multi'){
+      ma.style.display='block';ka.style.display='none';
+      $id('term-grid').innerHTML=p.opts.map((t,i)=>
+        `<button class="topt" id="to${i}" onclick="G.togM(${i})">${phtml([t])}</button>`
+      ).join('');
+    }else{
+      ma.style.display='none';ka.style.display='block';
+      K.render();
+    }
+    updateHUD();
+    startTimer();
+  }
+
+  function feedback(msg,type,delay=750){
+    const el=$id('fb');
+    el.textContent=msg;el.className=`fb ${type} show`;
+    setTimeout(()=>{el.className='fb';},delay);
+  }
+
+  function revealAnswer(){
+    const p=problem;if(!p)return;
+    let txt='';
+    if(p.qt==='int')txt=String(p.ans);
+    else if(p.qt==='frac')txt=chtml(p.ans);
+    else if(p.qt==='expr')txt=phtml(p.ans);
+    else if(p.qt==='multi')txt=p.ans.map(i=>phtml([p.opts[i]])).join(', ');
+    $id('ans-txt').innerHTML=txt;
+    $id('ans-reveal').style.display='flex';
+  }
+
+  function onCorrect(){
+    if(busy)return;busy=true;
+    clearInterval(timerID);
+    streak++;lifeStreak++;maxStreak=Math.max(maxStreak,streak);
+    const sb=1+Math.floor(streak/10)*.1;
+    const tb=timeLeft>totalTime*.5?1.2:1;
+    const pts=Math.round(lv*10*sb*tb);
+    score+=pts;
+    // 레벨업?
+    let fb='';
+    if(streak>0&&streak%UP_STREAK===0&&lv<MAX_LV){
+      lv++;maxLv=Math.max(maxLv,lv);
+      fb='LEVEL UP ⬆';
+      setTimeout(()=>feedback(fb,'up',900),0);
+    }else{
+      feedback(`+${pts}`,'ok');
+    }
+    // 생명 회복
+    if(lifeStreak>=LIFE_STREAK){lives=Math.min(MAX_LIVES,lives+1);lifeStreak=0;}
+    updateHUD();
+    saveScore();
+    setTimeout(showProblem,900);
+  }
+
+  function onWrong(timeout=false){
+    if(busy)return;busy=true;
+    clearInterval(timerID);
+    lives-=lv;streak=0;lifeStreak=0;
+    feedback(timeout?'⏱ 시간초과':'✗ 오답','ng');
+    revealAnswer();
+    // 동류항 오답 표시
+    if(problem&&problem.qt==='multi'){
+      const correct=new Set(problem.ans);
+      problem.opts.forEach((_,i)=>{
+        const el=$id(`to${i}`);if(!el)return;
+        if(correct.has(i))el.classList.add('ok');
+        else if(selIdx.has(i))el.classList.add('ng');
+      });
+    }
+    updateHUD();
+    if(lives<=0){setTimeout(gameOver,1100);}
+    else setTimeout(showProblem,1200);
+  }
+
+  function gameOver(){
+    showScr('scr-go');
+    $id('go-sc').textContent=score.toLocaleString();
+    $id('go-lv').textContent=maxLv;
+    $id('go-str').textContent=maxStreak;
+    saveScore();
+  }
+
+  function initState(){
+    lv=1;score=0;lives=10;streak=0;lifeStreak=0;maxStreak=0;maxLv=1;busy=false;
+  }
+
+  function start(u){
+    user=u;initState();showScr('scr-game');showProblem();
+  }
+
+  function restart(){
+    initState();showScr('scr-game');showProblem();
+  }
+
+  // 다중 선택 토글
+  function togM(i){
+    if(busy)return;
+    if(selIdx.has(i))selIdx.delete(i);else selIdx.add(i);
+    $id(`to${i}`)?.classList.toggle('sel');
+  }
+
+  // 다중 선택 제출
+  function subMulti(){
+    if(busy||!problem||problem.qt!=='multi')return;
+    const sel=[...selIdx].sort((a,b)=>a-b);
+    const ans=[...problem.ans].sort((a,b)=>a-b);
+    const ok=sel.length===ans.length&&sel.every((v,i)=>v===ans[i]);
+    if(ok)onCorrect();else onWrong();
+  }
+
+  // 수식 입력 제출
+  function sub(){
+    if(busy||!problem)return;
+    if(problem.qt==='multi'){subMulti();return;}
+    clearInterval(timerID);
+    const parsed=K.parse();
+    let ok=false;
+    if(problem.qt==='int'){
+      if(parsed.length===1&&!parsed[0].x&&!parsed[0].y)
+        ok=feq(parsed[0].c,fr(problem.ans));
+    }else if(problem.qt==='frac'){
+      if(parsed.length===1&&!parsed[0].x&&!parsed[0].y)
+        ok=feq(parsed[0].c,fr(problem.ans.n,problem.ans.d));
+    }else if(problem.qt==='expr'){
+      ok=peq(parsed,problem.ans);
+    }
+    if(ok)onCorrect();else onWrong();
+  }
+
+  function saveScore(){
+    if(!user)return;
+    const ref=db.ref(`scores/${user.uid}`);
+    ref.once('value').then(snap=>{
+      const prev=snap.val()||{};
+      return ref.set({
+        nickname: user.displayName||user.email.split('@')[0],
+        email:    user.email,
+        bestScore: Math.max(score, prev.bestScore||0),
+        bestLevel: Math.max(maxLv, prev.bestLevel||0),
+        lastScore: score,
+        lastLevel: maxLv,
+        playCount: (prev.playCount||0)+1,
+        lastPlayed: Date.now()
+      });
+    }).catch(()=>{});
+  }
+
+  return{start,restart,sub,subMulti,togM};
+})();
+
+// ═══════════════════════════════════════════════
+//  리더보드
+// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+//  리더보드
+// ═══════════════════════════════════════════════
+let lbTab='all';
+let lbData=null; // 캐시
+
+function showLB(){
+  document.getElementById('modal-lb').classList.add('open');
+  lbData=null;
+  loadAndRenderLB();
+}
+function closeLB(){
+  document.getElementById('modal-lb').classList.remove('open');
+}
+function switchTab(tab){
+  lbTab=tab;
+  document.getElementById('tab-all').className ='lb-tab'+(tab==='all'?' active':'');
+  document.getElementById('tab-hour').className='lb-tab'+(tab==='hour'?' active':'');
+  if(lbData)renderLB(lbData);
+}
+
+function loadAndRenderLB(){
+  document.getElementById('lb-list').innerHTML='<div class="lb-empty">불러오는 중…</div>';
+  db.ref('scores').once('value',snap=>{
+    const list=[];
+    snap.forEach(s=>{const v=s.val();if(v)list.push(v);});
+    lbData=list;
+    renderLB(list);
+  });
+}
+
+function renderLB(list){
+  const me=auth.currentUser?.email;
+  const rk=['gd','sv','bz'];
+  const em=['🥇','🥈','🥉'];
+
+  let rows=[];
+  if(lbTab==='all'){
+    // 전체 순위: bestScore 기준
+    rows=[...list]
+      .sort((a,b)=>(b.bestScore||0)-(a.bestScore||0))
+      .slice(0,50)
+      .map((it,i)=>({
+        rank:i+1, name:it.nickname||'?',
+        sub:`최고 ${it.bestLevel||it.level||1}단계`,
+        score:(it.bestScore||it.score||0),
+        email:it.email
+      }));
+  }else{
+    // 최근 1시간: lastPlayed 기준 필터, lastScore 기준 정렬
+    const cutoff=Date.now()-3600000;
+    rows=[...list]
+      .filter(it=>(it.lastPlayed||0)>=cutoff)
+      .sort((a,b)=>(b.lastScore||0)-(a.lastScore||0))
+      .slice(0,50)
+      .map((it,i)=>{
+        const minsAgo=Math.round((Date.now()-(it.lastPlayed||0))/60000);
+        return{
+          rank:i+1, name:it.nickname||'?',
+          sub:`${minsAgo}분 전 · ${it.lastLevel||1}단계`,
+          score:(it.lastScore||0),
+          email:it.email
+        };
+      });
+  }
+
+  if(!rows.length){
+    document.getElementById('lb-list').innerHTML=
+      `<div class="lb-empty">${lbTab==='hour'?'최근 1시간 이내 플레이 기록이 없어요':'아직 기록이 없어요'}</div>`;
+    return;
+  }
+
+  document.getElementById('lb-list').innerHTML=rows.map(r=>`
+    <div class="lbi ${r.rank<=3?'t3':''} ${r.email===me?'me':''}">
+      <span class="lbrk ${rk[r.rank-1]||''}">${r.rank<=3?em[r.rank-1]:r.rank}</span>
+      <span>
+        <div class="lbnm">${r.name.slice(0,12)}</div>
+        <div class="lblv">${r.sub}</div>
+      </span>
+      <span class="lbsc">${r.score.toLocaleString()}</span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════
+document.getElementById('btn-login').addEventListener('click',()=>{
+  const p=new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({hd:'snu-g.ms.kr'});
+  auth.signInWithPopup(p).then(r=>{
+    if(!r.user.email.endsWith('@snu-g.ms.kr')){
+      auth.signOut();alert('@snu-g.ms.kr 계정만 이용 가능합니다.');return;
+    }
+    G.start(r.user);
+  }).catch(e=>{console.error(e);alert('로그인 오류: '+e.message);});
+});
+document.getElementById('btn-lb').addEventListener('click',showLB);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter')G.sub();
+  else if(e.key==='Backspace'&&document.activeElement===document.body)K.bk();
+});
+</script>
+</body>
+</html>
