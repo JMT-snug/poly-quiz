@@ -783,7 +783,7 @@ const G=(()=>{
     }
     if(lifeStreak>=LIFE_STREAK){lives=Math.min(MAX_LIVES,lives+1);lifeStreak=0;}
     updateHUD();
-    saveScore();
+    saveProgress();
     scheduleNext(900);
   }
 
@@ -861,18 +861,40 @@ const G=(()=>{
     if(ok)onCorrect();else onWrong();
   }
 
+  // 게임 중 점수만 갱신 (playCount 변경 없음)
+  function saveProgress(){
+    if(!user)return;
+    const ref=db.ref(`scores/${user.uid}`);
+    ref.once('value').then(snap=>{
+      const prev=snap.val()||{};
+      const isNewBest=score>(prev.bestScore||0);
+      return ref.set({
+        nickname:  user.displayName||user.email.split('@')[0],
+        email:     user.email,
+        bestScore: isNewBest?score:(prev.bestScore||0),
+        bestLevel: Math.max(maxLv,prev.bestLevel||0),
+        bestAt:    isNewBest?Date.now():(prev.bestAt||0),
+        lastScore: score,
+        lastLevel: maxLv,
+        playCount: prev.playCount||0,
+        lastPlayed: Date.now()
+      });
+    }).catch(()=>{});
+  }
+
+  // 게임 종료 시 저장 (playCount +1)
   function saveScore(){
     if(!user)return;
     const ref=db.ref(`scores/${user.uid}`);
     ref.once('value').then(snap=>{
       const prev=snap.val()||{};
-      const isNewBest = score > (prev.bestScore||0);
+      const isNewBest=score>(prev.bestScore||0);
       return ref.set({
         nickname:  user.displayName||user.email.split('@')[0],
         email:     user.email,
-        bestScore: isNewBest ? score : (prev.bestScore||0),
-        bestLevel: Math.max(maxLv, prev.bestLevel||0),
-        bestAt:    isNewBest ? Date.now() : (prev.bestAt||0),
+        bestScore: isNewBest?score:(prev.bestScore||0),
+        bestLevel: Math.max(maxLv,prev.bestLevel||0),
+        bestAt:    isNewBest?Date.now():(prev.bestAt||0),
         lastScore: score,
         lastLevel: maxLv,
         playCount: (prev.playCount||0)+1,
