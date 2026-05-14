@@ -98,7 +98,8 @@ body::after{content:'';position:fixed;inset:0;
 .mok{margin-top:7px;width:100%;padding:10px;background:var(--acc);color:#fff;
   border:none;border-radius:10px;font-size:.92rem;font-weight:700;font-family:var(--fn);cursor:pointer;}
 /* 수식 입력 */
-#math-area{padding:6px 16px 10px;flex-shrink:0;margin-top:auto;}
+#math-area{padding:6px 16px 10px;flex-shrink:0;}
+.flex-spacer{flex:1 1 0;max-height:24px;}
 #math-disp{background:var(--surf);border:1.5px solid var(--brd);border-radius:12px 12px 0 0;
   padding:10px 16px;min-height:52px;font-size:1.2rem;
   display:flex;align-items:center;flex-wrap:wrap;gap:2px;}
@@ -226,6 +227,8 @@ body::after{content:'';position:fixed;inset:0;
   </div>
 
   <div id="ans-reveal">✓ 정답: <span id="ans-txt"></span></div>
+
+  <div class="flex-spacer"></div>
 
   <div id="multi-area">
     <div class="tgrid" id="term-grid"></div>
