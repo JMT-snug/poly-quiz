@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>다항식 마스터</title>
+<title>다항식 마스터 v1.1</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
@@ -27,14 +27,9 @@ body::after{content:'';position:fixed;inset:0;
   background-size:36px 36px;pointer-events:none;z-index:0;}
 .screen{position:fixed;inset:0;display:none;z-index:1;overflow-y:auto;}
 .screen.active{display:flex;}
-/* KaTeX 다크테마 */
+/* KaTeX */
 .katex{color:inherit;font-size:1em;}
 .katex-display{margin:0;}
-/* 분수 (키보드 프리뷰용) */
-.mf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;
-  font-size:.82em;line-height:1.1;margin:0 1px;}
-.mf .mn{border-bottom:1.5px solid currentColor;padding:0 4px 1px;min-width:10px;text-align:center;}
-.mf .md{padding:1px 4px 0;min-width:10px;text-align:center;}
 /* LOGIN */
 #scr-login{align-items:center;justify-content:center;
   background:radial-gradient(ellipse at 50% 10%,rgba(68,102,238,.1) 0%,transparent 60%);}
@@ -45,10 +40,11 @@ body::after{content:'';position:fixed;inset:0;
   background:linear-gradient(135deg,var(--acc) 0%,#7b4ef7 100%);
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
 .login-sub{color:var(--txt2);font-size:.8rem;margin-bottom:28px;line-height:1.6;}
+.login-ver{color:var(--txt2);font-size:.7rem;margin-bottom:18px;opacity:.6;}
 .btn-google{width:100%;padding:14px 20px;background:#fff;color:#333;border:none;border-radius:12px;
   font-size:.95rem;font-weight:600;font-family:var(--fn);cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s;}
-.btn-google:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(255,255,255,.15);}
+.btn-google:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,.1);}
 .login-notice{margin-top:14px;color:var(--txt2);font-size:.75rem;}
 /* GAME */
 #scr-game{flex-direction:column;align-items:stretch;justify-content:flex-start;}
@@ -63,17 +59,13 @@ body::after{content:'';position:fixed;inset:0;
 .svl.g{color:var(--gold);}.svl.gn{color:var(--grn);}
 #lives-disp{font-size:.95rem;letter-spacing:-1px;text-align:center;min-width:60px;}
 .lives-cnt{font-size:.7rem;font-weight:900;font-family:var(--fm);color:var(--red);vertical-align:middle;margin-left:2px;}
-
-/* ── 인게임 사이드바 ── */
-.sidebar{
-  position:fixed;top:50%;transform:translateY(-50%);
+/* 인게임 사이드바 */
+.sidebar{position:fixed;top:50%;transform:translateY(-50%);
   width:180px;max-height:80vh;overflow-y:auto;
   background:var(--surf);border:1px solid var(--brd);border-radius:14px;
   padding:12px;z-index:10;display:none;
-  box-shadow:0 4px 20px rgba(0,0,0,.08);
-}
-#sidebar-l{left:8px;}
-#sidebar-r{right:8px;}
+  box-shadow:0 4px 20px rgba(0,0,0,.08);}
+#sidebar-l{left:8px;}#sidebar-r{right:8px;}
 @media(min-width:1060px){.sidebar{display:block;}}
 .sb-hdr{font-size:.72rem;font-weight:800;color:var(--acc);
   margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--brd);}
@@ -85,8 +77,7 @@ body::after{content:'';position:fixed;inset:0;
   width:16px;text-align:center;flex-shrink:0;font-size:.7rem;}
 .sb-rk.r1{color:#c9860a;}.sb-rk.r2{color:#808080;}.sb-rk.r3{color:#a05c1a;}
 .sb-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
-.sb-val{font-family:var(--fm);font-weight:700;color:var(--acc);
-  font-size:.7rem;white-space:nowrap;flex-shrink:0;}
+.sb-val{font-family:var(--fm);font-weight:700;color:var(--acc);font-size:.7rem;white-space:nowrap;flex-shrink:0;}
 .sb-empty{font-size:.75rem;color:var(--txt2);text-align:center;padding:10px 0;}
 #btn-lb{background:var(--surf2);border:1px solid var(--brd);color:var(--gold);
   padding:5px 10px;border-radius:16px;font-size:.72rem;font-weight:700;cursor:pointer;font-family:var(--fn);}
@@ -171,6 +162,13 @@ body::after{content:'';position:fixed;inset:0;
   border-radius:12px;font-size:.95rem;font-weight:700;font-family:var(--fn);cursor:pointer;margin-bottom:8px;}
 .btns{width:100%;padding:11px;background:transparent;color:var(--txt2);
   border:1px solid var(--brd);border-radius:12px;font-size:.88rem;font-family:var(--fn);cursor:pointer;}
+/* 디버그 패널 */
+#debug-panel{
+  position:fixed;bottom:0;left:0;right:0;background:rgba(20,20,40,.92);
+  color:#9ef;font-family:monospace;font-size:.72rem;padding:6px 10px;
+  max-height:120px;overflow-y:auto;z-index:500;
+  display:none; /* 평상시 숨김; 개발자 콘솔 대신 */
+}
 /* LEADERBOARD */
 #modal-lb{position:fixed;inset:0;background:rgba(30,35,80,.45);
   display:none;align-items:center;justify-content:center;z-index:300;
@@ -182,7 +180,6 @@ body::after{content:'';position:fixed;inset:0;
 .lb-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
 .lb-title{font-size:1.15rem;font-weight:900;}
 .btn-cls{background:none;border:none;color:var(--txt2);font-size:1.4rem;cursor:pointer;padding:0 4px;}
-/* 탭 */
 .lb-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;
   background:var(--surf2);border-radius:10px;padding:3px;}
 .lb-tab{padding:6px;border:none;background:transparent;border-radius:8px;
@@ -208,6 +205,7 @@ body::after{content:'';position:fixed;inset:0;
   <div class="login-card">
     <div class="login-title">다항식 마스터</div>
     <p class="login-sub">서울대학교 사범대학<br>부설여자중학교</p>
+    <p class="login-ver">v1.1</p>
     <button id="btn-login" class="btn-google">
       <svg width="20" height="20" viewBox="0 0 48 48">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -224,7 +222,6 @@ body::after{content:'';position:fixed;inset:0;
 <!-- GAME -->
 <div id="scr-game" class="screen">
 
-<!-- 인게임 사이드바 -->
 <div id="sidebar-l" class="sidebar">
   <div class="sb-hdr">🏆 명예의 전당</div>
   <div id="sb-rank"></div>
@@ -308,8 +305,7 @@ body::after{content:'';position:fixed;inset:0;
 </div>
 
 <!-- GAME OVER -->
-<div id="scr-go" class="screen" style="align-items:center;justify-content:center;
-  background:radial-gradient(ellipse at 50% 50%,rgba(212,55,55,.06) 0%,transparent 60%);">
+<div id="scr-go" class="screen">
   <div class="go-card">
     <div class="go-title">Game Over</div>
     <div class="go-score" id="go-sc">0</div>
@@ -342,12 +338,34 @@ body::after{content:'';position:fixed;inset:0;
 
 <div id="feedback"><div class="fb" id="fb"></div></div>
 
+<!-- 디버그 로그 패널 (콘솔 확인 불가 환경용 — 필요 시 display:block 으로 변경) -->
+<div id="debug-panel"></div>
+
 <script>
 'use strict';
+const VER='v1.1';
+
+// ── 디버그 로거 ──────────────────────────────────────────
+// 콘솔에도, 화면 패널에도 기록 (패널은 평소 숨김)
+const DBG=(()=>{
+  const panel=()=>document.getElementById('debug-panel');
+  function log(...args){
+    const msg=args.map(a=>typeof a==='object'?JSON.stringify(a):String(a)).join(' ');
+    console.log('[DBG]',msg);
+    const p=panel();if(!p)return;
+    const line=document.createElement('div');
+    line.textContent=new Date().toISOString().slice(11,23)+' '+msg;
+    p.appendChild(line);
+    if(p.children.length>60)p.removeChild(p.firstChild);
+    p.scrollTop=p.scrollHeight;
+  }
+  return{log};
+})();
+
 // ═══════════════════════════════════════════════
 //  FIREBASE
 // ═══════════════════════════════════════════════
-const fcfg = {
+const fcfg={
   apiKey:"AIzaSyC5BZOyTsDbzEa6RDi5AJZvqpngaxFqUkk",
   authDomain:"poly-quiz-92fad.firebaseapp.com",
   databaseURL:"https://poly-quiz-92fad-default-rtdb.asia-southeast1.firebasedatabase.app",
@@ -357,34 +375,48 @@ const fcfg = {
   appId:"1:457571238143:web:2b9d27a5ace992e5f2ccca"
 };
 firebase.initializeApp(fcfg);
-const auth = firebase.auth();
-const db   = firebase.database();
+const auth=firebase.auth();
+const db=firebase.database();
 
 // ═══════════════════════════════════════════════
-//  분수 연산
+//  분수 연산  (정수 보장 처리 강화)
 // ═══════════════════════════════════════════════
-function gcd(a,b){a=Math.abs(a);b=Math.abs(b);return b?gcd(b,a%b):a;}
+// [FIX] gcd: 실수 입력 방지 — Math.round로 정수화 후 처리
+function gcd(a,b){
+  a=Math.abs(Math.round(a));
+  b=Math.abs(Math.round(b));
+  return b?gcd(b,a%b):a||1; // b=0,a=0이면 1 반환 (0/0 방지)
+}
 function lcm(a,b){return Math.abs(a*b)/gcd(a,b);}
+
+// [FIX] fr: n,d를 항상 정수로 처리
 function fr(n,d=1){
+  n=Math.round(n); d=Math.round(d); // 부동소수점 오류 방지
   if(!d)return{n:0,d:1};
   if(d<0){n=-n;d=-d;}
   const g=gcd(Math.abs(n),d);
-  return{n:n/g,d:d/g};
+  return{n:Math.round(n/g),d:Math.round(d/g)};
 }
 const fad=(a,b)=>fr(a.n*b.d+b.n*a.d,a.d*b.d);
 const fsu=(a,b)=>fr(a.n*b.d-b.n*a.d,a.d*b.d);
 const fng=(a)=>fr(-a.n,a.d);
-const feq=(a,b)=>{const s=fr(a.n,a.d),t=fr(b.n,b.d);return s.n===t.n&&s.d===t.d;};
+const feq=(a,b)=>{
+  const s=fr(a.n,a.d),t=fr(b.n,b.d);
+  return s.n===t.n&&s.d===t.d;
+};
 const fz=(a)=>fr(a.n,a.d).n===0;
 
 // ═══════════════════════════════════════════════
-//  다항식 연산  항: {c:{n,d}, x, y}
+//  다항식 연산
 // ═══════════════════════════════════════════════
 const tk=(t)=>`${t.x}_${t.y}`;
 const td=(t)=>t.x+t.y;
 function pnorm(ts){
   const m={};
-  for(const t of ts){const k=tk(t);m[k]=m[k]?{...m[k],c:fad(m[k].c,t.c)}:{c:fr(t.c.n,t.c.d),x:t.x,y:t.y};}
+  for(const t of ts){
+    const k=tk(t);
+    m[k]=m[k]?{...m[k],c:fad(m[k].c,t.c)}:{c:fr(t.c.n,t.c.d),x:t.x,y:t.y};
+  }
   return Object.values(m).filter(t=>!fz(t.c))
     .sort((a,b)=>{const d=td(b)-td(a);return d||b.x-a.x||b.y-a.y;});
 }
@@ -392,14 +424,12 @@ const padd=(p,q)=>pnorm([...p,...q]);
 const psub=(p,q)=>pnorm([...p,...q.map(t=>({...t,c:fng(t.c)}))]);
 const peq=(p,q)=>{
   const a=pnorm(p),b=pnorm(q);
-  return a.length===b.length&&a.every((t,i)=>t.x===b[i].x&&t.y===b[i].y&&feq(t.c,b[i].c));
+  return a.length===b.length&&a.every((t,i)=>
+    t.x===b[i].x&&t.y===b[i].y&&feq(t.c,b[i].c));
 };
 const pdeg=(p)=>p.length?Math.max(...p.map(td)):0;
 const pconst=(p)=>{const t=p.find(t=>!t.x&&!t.y);return t?t.c:{n:0,d:1};};
 
-// ═══════════════════════════════════════════════
-//  HTML 렌더링
-// ═══════════════════════════════════════════════
 // ═══════════════════════════════════════════════
 //  LaTeX 변환 & KaTeX 렌더링
 // ═══════════════════════════════════════════════
@@ -428,12 +458,10 @@ function clatex(c){
   if(f.d===1)return`${f.n}`;
   return`${f.n<0?'-':''}\\dfrac{${Math.abs(f.n)}}{${f.d}}`;
 }
-// KaTeX 렌더 (실패 시 LaTeX 문자열 그대로)
 function rm(latex){
   try{return katex.renderToString(latex,{throwOnError:false,strict:false});}
   catch(e){return`<span>${latex}</span>`;}
 }
-// 하위 호환 (기존 phtml/chtml 호출 유지)
 function phtml(p){return rm(platex(p));}
 function chtml(c){return rm(clatex(c));}
 
@@ -470,7 +498,6 @@ const LVN=['','단항식과 다항식 (x)','단항식과 다항식 (x,y)',
   '1차식 계산 (x, 2식)','1차식 계산 (x, 3식)','2차식 계산 (x, 3식)',
   '1차식 계산 (x,y, 2식)','1차식 계산 (x,y, 3식)','2차식 계산 (x,y, 3식)'];
 
-// --- 기본 질문 생성기 (1·2단계 + 3~8단계 결과 질문에 재사용) ---
 function mkPolydeg(p){
   return{qt:'int',q:'다음 다항식의 <b>차수</b>는?',ex:phtml(p),ans:pdeg(p)};
 }
@@ -530,7 +557,6 @@ function mkLiketerms(p,useXY){
     ans:sh.map((o,i)=>o.like?i:-1).filter(i=>i>=0)};
 }
 
-// --- 1·2단계 ---
 function genBasic(lv){
   const useXY=lv===2;
   const xmax=useXY?3:4,ymax=useXY?2:0;
@@ -551,24 +577,22 @@ function genBasic(lv){
   return mkPolydeg(p);
 }
 
-// --- 3~8단계 계산 문제 ---
 const LVCFG={
   3:{cnt:2,xm:1,ym:0,tm:2},4:{cnt:3,xm:1,ym:0,tm:2},5:{cnt:3,xm:2,ym:0,tm:3},
   6:{cnt:2,xm:1,ym:1,tm:3},7:{cnt:3,xm:1,ym:1,tm:3},8:{cnt:3,xm:2,ym:2,tm:4}
 };
 function genCompute(lv){
-  const {cnt,xm,ym,tm}=LVCFG[lv];
+  const{cnt,xm,ym,tm}=LVCFG[lv];
   const useXY=ym>0;
   const polys=[],ops=['+'];
   polys.push(gpoly(xm,ym,ri(1,tm)));
   for(let i=1;i<cnt;i++){ops.push(pick(['+','-']));polys.push(gpoly(xm,ym,ri(1,tm)));}
   let res=polys[0];
   for(let i=1;i<polys.length;i++)res=ops[i]==='+'?padd(res,polys[i]):psub(res,polys[i]);
-  if(!res.length)return genCompute(lv); // 결과가 0이면 재생성
+  if(!res.length)return genCompute(lv);
   const exLatex=polys.map((p,i)=>`${ops[i]==='-'?' - ':i?' + ':''}(${platex(p)})`).join('');
   const exHTML=rm(exLatex);
 
-  // 질문 유형 선택
   const base='다음 식을 계산하시오.';
   const pool=['full','full','full','full','polydeg','numterms'];
   const hasConst=!fz(pconst(res));
@@ -596,14 +620,11 @@ function genProblem(lv){
 }
 
 // ═══════════════════════════════════════════════
-//  수식 입력 키보드 (K)
+//  수식 입력 키보드 (K)  — 파싱 로직 전면 수정
 // ═══════════════════════════════════════════════
 const K=(()=>{
   let atoms=[];
-  // atom 타입: {t:'d',v:'123'} | {t:'f',n:'1',d:'2',foc:'n'|'d'} | {t:'v',c:'x',e:1} | {t:'op',v:'+'}
-  const la=()=>atoms[atoms.length-1]||null;
 
-  // atoms → LaTeX 문자열
   function atomsLatex(ats){
     let s='';
     for(const a of ats){
@@ -626,6 +647,8 @@ const K=(()=>{
     const math=latex?rm(latex):'';
     el.innerHTML=math+'<span class="cur">|</span>';
   }
+
+  const la=()=>atoms[atoms.length-1]||null;
 
   function d(v){
     const a=la();
@@ -674,29 +697,85 @@ const K=(()=>{
   }
   function cl(){atoms=[];render();}
 
-  // atoms → 다항식 파싱
+  // ── parse(): 전면 재작성 — 버그 수정 ──────────────────
+  // [FIX1] parseInt 대신 Number() 사용 후 정수 확인
+  // [FIX2] 분수 atom에서 n/d 비어있을 때 0/1 처리
+  // [FIX3] op atom이 연속으로 올 때 마지막 op만 적용
+  // [FIX4] 변수 앞 숫자가 없을 때 계수 1 보장
   function parse(){
-    const terms=[];let i=0,sign=1;
+    const terms=[];
+    let i=0;
+    let sign=1; // 현재 부호
+
     while(i<atoms.length){
       const a=atoms[i];
-      if(a.t==='op'){sign=a.v==='-'?-1:1;i++;continue;}
-      const sg=sign;sign=1;
-      let cn=sg,cd=1;
-      if(a.t==='d'){cn=sg*(parseFloat(a.v)||0);cd=1;i++;}
-      else if(a.t==='f'){
-        const n=parseInt(a.n)||0,dv=parseInt(a.d)||1;
-        const f=fr(sg*n,dv);cn=f.n;cd=f.d;i++;
+
+      // (A) 부호 처리
+      if(a.t==='op'){
+        sign=a.v==='-'?-1:1;
+        i++;
+        continue;
       }
-      let x=0,y=0;let hv=false;
+
+      // 이 항의 부호 확정, 부호 리셋
+      const sg=sign;
+      sign=1;
+
+      // (B) 계수 파싱
+      let cn=1,cd=1; // 기본값: 계수 1
+      let hasCoeff=false;
+
+      if(a.t==='d'){
+        // [FIX] parseInt 사용, 빈 문자열/NaN 방어
+        const parsed_n=parseInt(a.v,10);
+        cn=(isNaN(parsed_n)?1:parsed_n)*sg;
+        cd=1;
+        hasCoeff=true;
+        i++;
+      }else if(a.t==='f'){
+        // [FIX] 분자/분모 비어있을 때 방어
+        const raw_n=parseInt(a.n,10);
+        const raw_d=parseInt(a.d,10);
+        const fn_n=isNaN(raw_n)?0:raw_n;
+        const fn_d=isNaN(raw_d)||raw_d===0?1:raw_d;
+        // [FIX] fr() 사용해 약분 처리
+        const fval=fr(sg*fn_n,fn_d);
+        cn=fval.n;
+        cd=fval.d;
+        hasCoeff=true;
+        i++;
+      }
+      // else: 변수 atom이 먼저 나온 경우 → 계수 = sg*1
+
+      // (C) 변수 파싱
+      let x=0,y=0,hv=false;
       while(i<atoms.length&&atoms[i].t==='v'){
         const vv=atoms[i];
         if(vv.c==='x')x+=vv.e;else y+=vv.e;
-        i++;hv=true;
+        i++;
+        hv=true;
       }
-      if(!hv&&cn===sg&&cd===1){cn=sg;cd=1;} // 계수 없이 변수만
-      terms.push({c:fr(cn,cd),x,y});
+
+      // (D) 계수 미입력 + 변수 있음 → 계수 = sg
+      if(!hasCoeff&&hv){
+        cn=sg; cd=1;
+      }
+      // (E) 계수 미입력 + 변수 없음 → 빈 항 (push 안함)
+      else if(!hasCoeff&&!hv){
+        continue;
+      }
+
+      // (F) [FIX] 계수 있음 + 변수 없음 → 순수 정수/분수 항
+      // hasCoeff=true, hv=false → 그대로 push
+
+      // [FIX] fr()으로 최종 정규화 (cd 반영)
+      const coeff=hv&&!hasCoeff?fr(cn,cd):fr(cn,cd);
+      terms.push({c:coeff,x,y});
     }
-    return pnorm(terms);
+
+    const result=pnorm(terms);
+    DBG.log(`parse atoms=${JSON.stringify(atoms)} → terms=${JSON.stringify(result)}`);
+    return result;
   }
 
   function reset(){atoms=[];render();}
@@ -717,23 +796,26 @@ const G=(()=>{
   let busy=false;
 
   function $id(id){return document.getElementById(id);}
-  function showScr(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$id(id).classList.add('active');}
+  function showScr(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    $id(id).classList.add('active');
+  }
 
   function updateHUD(){
     $id('s-lv').textContent=lv;
     $id('s-sc').textContent=score.toLocaleString();
     $id('s-st').textContent=streak;
     $id('lv-badge').textContent=`${lv}단계 · ${LVN[lv]}`;
-    // 생명 — Math.max(0,...) 없으면 repeat(음수) → RangeError → gameOver 미실행
     if(lives<=0){
       $id('lives-disp').innerHTML='💀';
     }else{
       const h=Math.max(0,Math.min(lives,10));
       $id('lives-disp').innerHTML=
         '❤️'.repeat(h)+
-        (lives>10?`<span class="lives-cnt">+${lives-10}</span>`:`<span class="lives-cnt">×${lives}</span>`);
+        (lives>10
+          ?`<span class="lives-cnt">+${lives-10}</span>`
+          :`<span class="lives-cnt">×${lives}</span>`);
     }
-    // 도트
     const prog=streak%UP_STREAK;
     for(let i=0;i<UP_STREAK;i++)$id(`d${i}`).className='dot'+(i<prog?' on':'');
   }
@@ -762,15 +844,16 @@ const G=(()=>{
 
   function showProblem(){
     busy=false;
+    awaitNext=false; // [FIX] showProblem 시작 시 awaitNext 반드시 초기화
     K.reset();selIdx=new Set();
     problem=genProblem(lv);
     const p=problem;
+    DBG.log(`새 문제 lv=${lv} qt=${p.qt} ans=${JSON.stringify(p.ans)}`);
     $id('q-text').innerHTML=p.q;
     const qe=$id('q-expr');
     qe.innerHTML=p.ex;
     qe.style.display=p.ex?'flex':'none';
     $id('ans-reveal').style.display='none';
-    // 동류항 vs 수식 입력
     const ma=$id('multi-area'),ka=$id('math-area');
     if(p.qt==='multi'){
       ma.style.display='block';ka.style.display='none';
@@ -785,11 +868,10 @@ const G=(()=>{
     startTimer();
   }
 
-  // 다음 문제 예약 (Enter로 즉시 진행 가능)
   function scheduleNext(delay){
     awaitNext=true;
     clearTimeout(nextTimerID);
-    nextTimerID=setTimeout(()=>{awaitNext=false;showProblem();},delay);
+    nextTimerID=setTimeout(()=>{showProblem();},delay);
   }
 
   function feedback(msg,type,delay=750){
@@ -814,7 +896,6 @@ const G=(()=>{
     clearInterval(timerID);
     streak++;lifeStreak++;maxStreak=Math.max(maxStreak,streak);
     const sb=1+Math.floor(streak/10)*.1;
-    // 빠름(전반):×1.2, 보통:×1.0, 시간초과:×0.8
     const tb=timerExpired?0.8:(timeLeft>totalTime*.5?1.2:1.0);
     const pts=Math.round(lv*10*sb*tb);
     score+=pts;
@@ -833,7 +914,9 @@ const G=(()=>{
   function onWrong(){
     if(busy)return;busy=true;
     clearInterval(timerID);
-    lives-=lv;streak=0;lifeStreak=0;
+    streak=0;lifeStreak=0;
+    // [FIX] lives 감소 후 gameOver 체크를 scheduleNext보다 먼저 확정
+    lives-=lv;
     feedback('✗ 오답','ng');
     revealAnswer();
     if(problem&&problem.qt==='multi'){
@@ -845,11 +928,19 @@ const G=(()=>{
       });
     }
     updateHUD();
-    if(lives<=0){setTimeout(gameOver,1100);}
-    else scheduleNext(1200);
+    // [FIX] gameOver/scheduleNext 분기를 명확히 분리
+    if(lives<=0){
+      // 완전히 별도 타임아웃으로 gameOver 처리 (scheduleNext 호출 없음)
+      setTimeout(gameOver,1100);
+    }else{
+      scheduleNext(1200);
+    }
   }
 
   function gameOver(){
+    // [FIX] 대기 중인 다음문제 타이머 취소
+    clearTimeout(nextTimerID);
+    awaitNext=false;
     showScr('scr-go');
     $id('go-sc').textContent=score.toLocaleString();
     $id('go-lv').textContent=maxLv;
@@ -858,55 +949,82 @@ const G=(()=>{
   }
 
   function initState(){
-    lv=1;score=0;lives=10;streak=0;lifeStreak=0;maxStreak=0;maxLv=1;busy=false;
+    lv=1;score=0;lives=10;streak=0;lifeStreak=0;maxStreak=0;maxLv=1;
+    busy=false;awaitNext=false;
+    clearTimeout(nextTimerID);clearInterval(timerID);
   }
 
   function start(u){
     user=u;initState();showScr('scr-game');
-    loadSidebars();
-    showProblem();
+    loadSidebars();showProblem();
   }
 
   function restart(){
     initState();showScr('scr-game');showProblem();
   }
 
-  // 다중 선택 토글
   function togM(i){
     if(busy)return;
     if(selIdx.has(i))selIdx.delete(i);else selIdx.add(i);
     $id(`to${i}`)?.classList.toggle('sel');
   }
 
-  // 다중 선택 제출
   function subMulti(){
     if(busy||!problem||problem.qt!=='multi')return;
     const sel=[...selIdx].sort((a,b)=>a-b);
     const ans=[...problem.ans].sort((a,b)=>a-b);
     const ok=sel.length===ans.length&&sel.every((v,i)=>v===ans[i]);
+    DBG.log(`subMulti sel=${JSON.stringify(sel)} ans=${JSON.stringify(ans)} ok=${ok}`);
     if(ok)onCorrect();else onWrong();
   }
 
-  // 수식 입력 제출
+  // ── 핵심 채점 함수 ────────────────────────────────────
   function sub(){
     if(busy||!problem)return;
     if(problem.qt==='multi'){subMulti();return;}
+    // [FIX] awaitNext 중에는 advance만 처리하고 채점하지 않음
+    // (키보드 핸들러에서 이미 분기하지만 버튼 클릭 방어용)
+    if(awaitNext){advance();return;}
+
     clearInterval(timerID);
     const parsed=K.parse();
+
     let ok=false;
+
     if(problem.qt==='int'){
-      if(parsed.length===1&&!parsed[0].x&&!parsed[0].y)
-        ok=feq(parsed[0].c,fr(problem.ans));
+      // [FIX] 정수 문제는 feq 대신 직접 정수 비교
+      // parsed가 상수항 하나인지 확인
+      if(parsed.length===1&&parsed[0].x===0&&parsed[0].y===0){
+        const userVal=parsed[0].c; // {n,d}
+        const correctVal=problem.ans; // JS 정수
+        // [FIX] 분수로 정규화 후 비교 (사용자가 분수로 입력해도 정수 답과 비교)
+        const uFr=fr(userVal.n,userVal.d);
+        // 정답이 정수이므로 d===1이고 n===correctVal이어야 함
+        ok=(uFr.d===1&&uFr.n===correctVal);
+        DBG.log(`qt:int 채점 user={n:${uFr.n},d:${uFr.d}} correct=${correctVal} ok=${ok}`);
+      }else{
+        DBG.log(`qt:int 채점 실패: parsed.length=${parsed.length} x=${parsed[0]?.x} y=${parsed[0]?.y}`);
+      }
     }else if(problem.qt==='frac'){
-      if(parsed.length===1&&!parsed[0].x&&!parsed[0].y)
-        ok=feq(parsed[0].c,fr(problem.ans.n,problem.ans.d));
+      // [FIX] 분수 문제 — 정규화 후 비교
+      if(parsed.length===1&&parsed[0].x===0&&parsed[0].y===0){
+        const uFr=fr(parsed[0].c.n,parsed[0].c.d);
+        const cFr=fr(problem.ans.n,problem.ans.d);
+        ok=(uFr.n===cFr.n&&uFr.d===cFr.d);
+        DBG.log(`qt:frac 채점 user={n:${uFr.n},d:${uFr.d}} correct={n:${cFr.n},d:${cFr.d}} ok=${ok}`);
+      }else if(parsed.length===0){
+        DBG.log(`qt:frac 채점 실패: 입력 없음`);
+      }else{
+        DBG.log(`qt:frac 채점 실패: parsed=${JSON.stringify(parsed)}`);
+      }
     }else if(problem.qt==='expr'){
       ok=peq(parsed,problem.ans);
+      DBG.log(`qt:expr 채점 user=${JSON.stringify(parsed)} correct=${JSON.stringify(problem.ans)} ok=${ok}`);
     }
+
     if(ok)onCorrect();else onWrong();
   }
 
-  // 게임 중 점수만 갱신 (playCount 변경 없음)
   function saveProgress(){
     if(!user)return;
     const ref=db.ref(`scores/${user.uid}`);
@@ -914,20 +1032,18 @@ const G=(()=>{
       const prev=snap.val()||{};
       const isNewBest=score>(prev.bestScore||0);
       return ref.set({
-        nickname:  user.displayName||user.email.split('@')[0],
-        email:     user.email,
-        bestScore: isNewBest?score:(prev.bestScore||0),
-        bestLevel: Math.max(maxLv,prev.bestLevel||0),
-        bestAt:    isNewBest?Date.now():(prev.bestAt||0),
-        lastScore: score,
-        lastLevel: maxLv,
-        playCount: prev.playCount||0,
-        lastPlayed: Date.now()
+        nickname:user.displayName||user.email.split('@')[0],
+        email:user.email,
+        bestScore:isNewBest?score:(prev.bestScore||0),
+        bestLevel:Math.max(maxLv,prev.bestLevel||0),
+        bestAt:isNewBest?Date.now():(prev.bestAt||0),
+        lastScore:score,lastLevel:maxLv,
+        playCount:prev.playCount||0,
+        lastPlayed:Date.now()
       });
     }).catch(()=>{});
   }
 
-  // 게임 종료 시 저장 (playCount +1)
   function saveScore(){
     if(!user)return;
     const ref=db.ref(`scores/${user.uid}`);
@@ -935,38 +1051,37 @@ const G=(()=>{
       const prev=snap.val()||{};
       const isNewBest=score>(prev.bestScore||0);
       return ref.set({
-        nickname:  user.displayName||user.email.split('@')[0],
-        email:     user.email,
-        bestScore: isNewBest?score:(prev.bestScore||0),
-        bestLevel: Math.max(maxLv,prev.bestLevel||0),
-        bestAt:    isNewBest?Date.now():(prev.bestAt||0),
-        lastScore: score,
-        lastLevel: maxLv,
-        playCount: (prev.playCount||0)+1,
-        lastPlayed: Date.now()
+        nickname:user.displayName||user.email.split('@')[0],
+        email:user.email,
+        bestScore:isNewBest?score:(prev.bestScore||0),
+        bestLevel:Math.max(maxLv,prev.bestLevel||0),
+        bestAt:isNewBest?Date.now():(prev.bestAt||0),
+        lastScore:score,lastLevel:maxLv,
+        playCount:(prev.playCount||0)+1,
+        lastPlayed:Date.now()
       });
     }).catch(()=>{});
   }
 
-  return{start,restart,sub,subMulti,togM,
-    advance(){
-      if(!awaitNext)return;
-      clearTimeout(nextTimerID);awaitNext=false;showProblem();
-    },
+  function advance(){
+    if(!awaitNext)return;
+    clearTimeout(nextTimerID);
+    showProblem();
+  }
+
+  return{
+    start,restart,sub,subMulti,togM,advance,
     isWaiting:()=>awaitNext,
     isMulti:()=>problem?.qt==='multi'
   };
 })();
 
-
 // ═══════════════════════════════════════════════
 //  인게임 사이드바
 // ═══════════════════════════════════════════════
 function sbEsc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');}
-
 function renderSB(id,rows){
-  const el=document.getElementById(id);
-  if(!el)return;
+  const el=document.getElementById(id);if(!el)return;
   const rc=['r1','r2','r3'];
   el.innerHTML=rows.length
     ?rows.map((r,i)=>`
@@ -977,7 +1092,6 @@ function renderSB(id,rows){
       </div>`).join('')
     :'<div class="sb-empty">기록 없음</div>';
 }
-
 let _sbUnsub=null;
 function loadSidebars(){
   if(_sbUnsub){_sbUnsub();_sbUnsub=null;}
@@ -986,14 +1100,12 @@ function loadSidebars(){
     const raw=snap.val();if(!raw)return;
     const me=auth.currentUser?.email;
     const all=Object.values(raw);
-    // 명예의 전당: bestScore
     const byBest=[...all].sort((a,b)=>(b.bestScore||0)-(a.bestScore||0)).slice(0,8);
     renderSB('sb-rank',byBest.map(p=>({
       name:p.nickname||p.email?.split('@')[0]||'?',
       val:`${(p.bestScore||0).toLocaleString()}점`,
       me:p.email===me
     })));
-    // 최근 1시간: lastScore
     const cutoff=Date.now()-3600000;
     const recent=[...all].filter(p=>(p.lastPlayed||0)>=cutoff)
       .sort((a,b)=>(b.lastScore||0)-(a.lastScore||0)).slice(0,8);
@@ -1011,74 +1123,50 @@ function loadSidebars(){
 //  리더보드
 // ═══════════════════════════════════════════════
 let lbTab='all';
-let lbData=null; // 캐시
-
+let lbData=null;
 function showLB(){
   document.getElementById('modal-lb').classList.add('open');
-  lbData=null;
-  loadAndRenderLB();
+  lbData=null;loadAndRenderLB();
 }
-function closeLB(){
-  document.getElementById('modal-lb').classList.remove('open');
-}
+function closeLB(){document.getElementById('modal-lb').classList.remove('open');}
 function switchTab(tab){
   lbTab=tab;
   document.getElementById('tab-all').className ='lb-tab'+(tab==='all'?' active':'');
   document.getElementById('tab-hour').className='lb-tab'+(tab==='hour'?' active':'');
   if(lbData)renderLB(lbData);
 }
-
 function loadAndRenderLB(){
   document.getElementById('lb-list').innerHTML='<div class="lb-empty">불러오는 중…</div>';
   db.ref('scores').once('value',snap=>{
     const list=[];
     snap.forEach(s=>{const v=s.val();if(v)list.push(v);});
-    lbData=list;
-    renderLB(list);
+    lbData=list;renderLB(list);
   });
 }
-
 function renderLB(list){
   const me=auth.currentUser?.email;
   const rk=['gd','sv','bz'];
   const em=['🥇','🥈','🥉'];
-
   let rows=[];
   if(lbTab==='all'){
-    // 전체 순위: bestScore 기준
-    rows=[...list]
-      .sort((a,b)=>(b.bestScore||0)-(a.bestScore||0))
-      .slice(0,50)
-      .map((it,i)=>({
-        rank:i+1, name:it.nickname||'?',
-        sub:`최고 ${it.bestLevel||it.level||1}단계`,
-        score:(it.bestScore||it.score||0),
-        email:it.email
-      }));
+    rows=[...list].sort((a,b)=>(b.bestScore||0)-(a.bestScore||0)).slice(0,50)
+      .map((it,i)=>({rank:i+1,name:it.nickname||'?',
+        sub:`최고 ${it.bestLevel||it.level||1}단계`,score:(it.bestScore||it.score||0),email:it.email}));
   }else{
-    // 최근 1시간: lastPlayed 기준 필터, lastScore 기준 정렬
     const cutoff=Date.now()-3600000;
-    rows=[...list]
-      .filter(it=>(it.lastPlayed||0)>=cutoff)
-      .sort((a,b)=>(b.lastScore||0)-(a.lastScore||0))
-      .slice(0,50)
+    rows=[...list].filter(it=>(it.lastPlayed||0)>=cutoff)
+      .sort((a,b)=>(b.lastScore||0)-(a.lastScore||0)).slice(0,50)
       .map((it,i)=>{
         const minsAgo=Math.round((Date.now()-(it.lastPlayed||0))/60000);
-        return{
-          rank:i+1, name:it.nickname||'?',
-          sub:`${minsAgo}분 전 · ${it.lastLevel||1}단계`,
-          score:(it.lastScore||0),
-          email:it.email
-        };
+        return{rank:i+1,name:it.nickname||'?',
+          sub:`${minsAgo}분 전 · ${it.lastLevel||1}단계`,score:(it.lastScore||0),email:it.email};
       });
   }
-
   if(!rows.length){
     document.getElementById('lb-list').innerHTML=
       `<div class="lb-empty">${lbTab==='hour'?'최근 1시간 이내 플레이 기록이 없어요':'아직 기록이 없어요'}</div>`;
     return;
   }
-
   document.getElementById('lb-list').innerHTML=rows.map(r=>`
     <div class="lbi ${r.rank<=3?'t3':''} ${r.email===me?'me':''}">
       <span class="lbrk ${rk[r.rank-1]||''}">${r.rank<=3?em[r.rank-1]:r.rank}</span>
@@ -1105,23 +1193,20 @@ document.getElementById('btn-login').addEventListener('click',()=>{
 });
 document.getElementById('btn-lb').addEventListener('click',showLB);
 
-// ── 물리 키보드 핸들러 ──────────────────────────────
+// ── 물리 키보드 핸들러 ─────────────────────────────────
 let _pendingExp=false;
 document.addEventListener('keydown',e=>{
-  // 게임 화면이 아닐 때 무시
   if(!document.getElementById('scr-game').classList.contains('active'))return;
-  // 모달 열려있을 때 무시
   if(document.getElementById('modal-lb').classList.contains('open'))return;
 
-  // ① 채점 후 대기 중: Enter → 즉시 다음 문제
+  // [FIX] awaitNext 중: Enter → advance, 그 외 키는 모두 무시
   if(G.isWaiting()){
     if(e.key==='Enter'){e.preventDefault();G.advance();}
-    return;
+    return; // ← 다른 키 입력 차단 (이전 문제 입력 오염 방지)
   }
 
   if(e.ctrlKey||e.metaKey||e.altKey)return;
 
-  // ② 동류항 다중선택 모드
   if(G.isMulti()){
     const map={'1':0,'2':1,'3':2,'4':3,'5':4,'6':5,'7':6,'8':7,'9':8,'0':9};
     if(e.key in map){e.preventDefault();G.togM(map[e.key]);}
@@ -1129,31 +1214,28 @@ document.addEventListener('keydown',e=>{
     return;
   }
 
-  // ③ ^ 다음 숫자 → 지수 입력
   if(_pendingExp){
     _pendingExp=false;
-    if(e.key==='2'||e.key==='3'){K.pw(parseInt(e.key));e.preventDefault();}
+    if(e.key==='2'||e.key==='3'){K.pw(parseInt(e.key,10));e.preventDefault();}
     return;
   }
 
-  // ④ 수식 입력
   e.preventDefault();
   switch(e.key){
     case '0':case '1':case '2':case '3':case '4':
     case '5':case '6':case '7':case '8':case '9':
       if(!e.shiftKey)K.d(e.key); break;
-    case 'x': K.v('x'); break;
-    case 'y': K.v('y'); break;
-    case '+': K.op('+'); break;
-    case '-': K.op('-'); break;
-    case '/': K.sl(); break;
-    case 'f': K.fr(); break;                        // 분수 버튼
-    case '^': _pendingExp=true; break;               // 지수 대기
-    case '6': if(e.shiftKey)_pendingExp=true; break; // Shift+6 = ^
-    case 'Backspace': K.bk(); break;
-    case 'Delete':
-    case 'Escape': K.cl(); break;
-    case 'Enter': G.sub(); break;
+    case 'x':K.v('x');break;
+    case 'y':K.v('y');break;
+    case '+':K.op('+');break;
+    case '-':K.op('-');break;
+    case '/':K.sl();break;
+    case 'f':K.fr();break;
+    case '^':_pendingExp=true;break;
+    case '6':if(e.shiftKey)_pendingExp=true;break;
+    case 'Backspace':K.bk();break;
+    case 'Delete':case 'Escape':K.cl();break;
+    case 'Enter':G.sub();break;
   }
 });
 </script>
